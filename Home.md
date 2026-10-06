@@ -606,19 +606,33 @@ Both pods should be `Running` and `1/1`.
 
 ### Step 4: Reach the app
 
-Print the exact command OpenTofu worked out for you:
+The Services are only reachable from inside the cluster, so you need a port-forward to get to the app from your laptop. OpenTofu works out the exact command for you, but it does not run it. There are two steps.
+
+**1. Print the command.**
 
 ```
-tofu output -raw port_forward_command
+tofu output -raw port_forward_command; echo
 ```
 
-Run the command it prints, in its own terminal. It should read `kubectl port-forward --address 0.0.0.0 service/web 8080:8080`, the same command as Week 4 Step 6, including the reasons for `8080:8080` and `--address 0.0.0.0`. It stays in the foreground, so keep it running and open a **second terminal** for everything else, starting with:
+The `; echo` only adds a line break. `-raw` prints no trailing newline, so without it your shell prompt lands on the end of the command, and copying that whole line gives you a broken port argument. It should print this:
+
+```
+kubectl port-forward --address 0.0.0.0 service/web 8080:8080
+```
+
+**2. Run it.** Copy that command, only the command and not your prompt, and run it in this terminal:
+
+```
+kubectl port-forward --address 0.0.0.0 service/web 8080:8080
+```
+
+You should see `Forwarding from 0.0.0.0:8080 -> 5000`. This is the same command as Week 4 Step 6, including the reasons for `8080:8080` and `--address 0.0.0.0`. It stays in the foreground and does not give your prompt back, so leave it running and open a **second terminal** for everything else, starting with:
 
 ```
 cd ~/inet4031-<your-username>/week-5
 ```
 
-Open `http://localhost:8080` on your own computer and create a ticket.
+**3. Open `http://localhost:8080`** on your own computer and create a ticket.
 
 **Take a screenshot of the app loading in your browser at `http://localhost:8080`, and add it to your Google Doc.**
 
@@ -780,7 +794,7 @@ EOF
 
 ## Part 10: Branch, Commit, and Open a Pull Request
 
-Same workflow as Weeks 3 and 4. Go back to your repo root first, not still inside `week-5/`:
+Same workflow as Weeks 3 and 4. Run the blocks below one at a time and check the result of each before moving on, because a failure early on does not stop the commands that follow it. Go back to your repo root first, not still inside `week-5/`:
 
 ```
 cd ~/inet4031-<your-username>
@@ -789,10 +803,17 @@ git add week-5/*.tf week-5/terraform.tfvars.example week-5/.terraform.lock.hcl w
 git status
 ```
 
-Read the list of staged files. You should see the six `.tf` files, `terraform.tfvars.example`, `.terraform.lock.hcl`, and `README.md`. If `terraform.tfvars`, any `.tfstate` file, or anything under `.terraform/` appears, stop and sort that out before committing.
+`git add` should print nothing. Then read the list of staged files under `Changes to be committed`. You should see nine: the six `.tf` files, `terraform.tfvars.example`, `.terraform.lock.hcl`, and `README.md`. If `terraform.tfvars`, any `.tfstate` file, or anything under `.terraform/` appears, stop and sort that out before committing.
+
+> **⚠️ If `git add` prints `fatal: pathspec ... did not match any files`,** nothing was staged at all, not even the files that do exist. Git refuses the whole command if any one path is wrong. The usual cause is a missing `week-5/README.md`, so check that Part 9 was done from inside `week-5/`, then run the `git add` again. If you skip this and carry on, `git commit` finds nothing to commit, the branch stays identical to `master`, and `gh pr create` fails with `No commits between master and add-opentofu-config`.
 
 ```
 git commit -m "feat: define week 4 stack as opentofu resources"
+```
+
+The commit should report `9 files changed`. If it says `nothing to commit` instead, stop and go back to the `git add` step.
+
+```
 git push origin add-opentofu-config
 gh pr create --fill
 ```
